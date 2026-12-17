@@ -14,11 +14,23 @@
     "track": "#30283e",
     "divider": "#30283e"
   },
-  "components": [
-    {"name": "Protocol Specification", "progress": 45, "weight": 30},
-    {"name": "Core Runtime", "progress": 20, "weight": 25},
-    {"name": "SDK", "progress": 15, "weight": 15},
-    {"name": "Reference Renderer", "progress": 10, "weight": 20},
-    {"name": "Documentation", "progress": 30, "weight": 10}
-  ]
+  "project": {
+    "owner": "vpbodi-project",
+    "number": 1,
+    "status_field": "Status",
+    "done_statuses": [
+      "Done"
+    ],
+    "include_archived": false,
+    "include_pull_requests": false,
+    "default_weight": 10,
+    "weighting": "tasks"
+  },
+  "milestone_weights": {
+    "Protocol Specification": 30,
+    "Core Runtime": 25,
+    "SDK": 15,
+    "Reference Renderer": 20,
+    "Documentation": 10
+  }
 }

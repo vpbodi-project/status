@@ -16,7 +16,7 @@ from generate import main, overall_progress, percent, render, validate
 
 class GeneratorTests(unittest.TestCase):
     def setUp(self):
-        self.raw = json.loads((ROOT / "status.json").read_text())
+        self.raw = json.loads((ROOT / "examples" / "status.example.json").read_text())
 
     def test_weighted_average(self):
         config = validate(self.raw)
@@ -63,7 +63,7 @@ class GeneratorTests(unittest.TestCase):
     def test_cli_writes_png(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "nested" / "card.png"
-            with patch.object(sys, "argv", ["generate.py", "--output", str(output)]):
+            with patch.object(sys, "argv", ["generate.py", "--config", str(ROOT / "examples" / "status.example.json"), "--output", str(output)]):
                 self.assertEqual(main(), 0)
             with Image.open(output) as image:
                 self.assertEqual(image.format, "PNG")

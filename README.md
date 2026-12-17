@@ -1,122 +1,165 @@
 # Development Status Generator
 
-A generic, configurable PNG progress card for GitHub repository and organization READMEs.
-Powered by Python, Pillow and GitHub Actions. No external API, logo, server or credentials required.
+An automatic PNG status card grouped by native GitHub Milestones, powered by
+GitHub Projects v2, Python, Pillow and GitHub Actions.
 
-![Development Status preview](output/status.png)
+![Example design](examples/status.png)
 
-The initial percentages are illustrative, not measurements of a real project.
+The example contains illustrative values. The public image is
+`output/status.png`, initialized with an "Awaiting project data" placeholder
+until the first successful live sync.
 
-## Set up on GitHub
+## 1. Configure your GitHub Project
 
-1. Extract this archive into the root of your status repository. Include the hidden
-   `.github` directory and the bundled fonts.
-2. Change `status.json` to reflect your project.
-3. Commit and push the contents to the default branch (usually `main`).
-4. Enable GitHub Actions if necessary. Under **Settings → Actions → General**,
-   ensure the workflow can write repository contents. The included workflow requests
-   only `contents: write` for its generation job.
-5. Open **Actions → Generate development status → Run workflow** on the default
-   branch if you need to trigger the initial generation manually.
+The supplied `status.json` is already configured for
+[the vPBodi Project](https://github.com/orgs/vpbodi-project/projects/1).
 
-The workflow runs automatically when the configuration, generator, tests, fonts,
-dependencies or workflow file change on the default branch. It tests the generator,
-renders the PNG, and commits only `output/status.png` when its content changed.
-No personal access token or scheduled job is necessary.
+1. Create native **Milestones** in the repositories containing your issues:
+   **Issues → Milestones → New milestone**.
+2. Assign each issue to a milestone and add the issue to the GitHub Project.
+3. In the Project, use its existing `Status` single-select field with the
+   completion option `Done`.
 
-The generated commit uses GitHub's built-in token. Repository rulesets, branch
-protection or organization policies may block direct pushes by Actions. If so,
-adjust the narrowly scoped repository policy or use a manual pull request for
-the generated PNG instead. Do not disable protections on unrelated repositories.
+You can display the built-in Milestone field in the Project table. No custom
+Component field is needed. The generator automatically reads the issue's
+milestone from the GraphQL API. Suggested milestones are Protocol Specification,
+Core Runtime, SDK, Reference Renderer and Documentation, but any names work.
 
-## Embed in a GitHub organization README
+Milestones are repository-scoped on GitHub. Within this card, identical
+milestone titles across repositories are deliberately merged into one row.
+Use distinct milestone titles if you want distinct rows. Only milestones with
+at least one included item in the linked Project appear. Issues in other
+repositories or milestones that are not on the Project are not counted.
 
-In your organization's public `.github` repository, edit `profile/README.md`.
-Use a public status repository so the image can be retrieved without authentication.
+Items without milestones, including drafts, count as `Unassigned`. Convert
+drafts into issues and assign a milestone to move them into a specific row.
 
-```markdown
-![Development Status](https://raw.githubusercontent.com/ORG/STATUS-REPO/main/output/status.png)
-```
+## 2. Deploy or upgrade
 
-Replace `ORG`, `STATUS-REPO`, and `main` (if your default branch differs).
-You can also center it and set its display width:
+1. Extract the archive into the root of your public status repository. Include
+   hidden directories such as `.github`. Replace the previous generator and
+   configuration when upgrading.
+2. If you already created the `PROJECT_TOKEN` repository secret, keep it.
+   Otherwise create a [classic personal access token](https://github.com/settings/tokens)
+   with the `read:project` scope and an expiration. The account must have read
+   access to the project and its issues. Private items may require additional
+   repository read access; organization policies or SSO may require approval.
+   Add the token to **Settings → Secrets and variables → Actions** as
+   `PROJECT_TOKEN`. Never commit the token.
+3. Commit and push to the default branch. The workflow uses the built-in
+   `GITHUB_TOKEN` separately to commit the changed image.
+4. Under **Actions → Generate development status → Run workflow**, run on the
+   default branch. Check the execution log and `output/status.png`.
+
+The workflow syncs approximately every 30 minutes (minute 17 and 47 each hour),
+on changes to generator source/configuration, and manually. Scheduled GitHub
+Actions are not guaranteed to run at exact times; public repositories may have
+scheduled workflows disabled after prolonged inactivity. Repository branch
+rules may prevent the bot's direct push.
+
+If authentication or the API fails, the workflow fails without overwriting the
+last PNG. No fallback to fabricated values occurs. A successful empty board
+renders 0% and "No active project tasks".
+
+**Privacy:** The resulting PNG is public. It shows milestone titles and counts,
+not individual task titles. Be aware of this if sourcing a private board.
+
+See [GitHub Projects API authentication](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects).
+
+## 3. Embed it in your organization README
+
+In `.github/profile/README.md`:
 
 ```html
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ORG/STATUS-REPO/main/output/status.png" alt="Development Status" width="720">
+  <img src="https://raw.githubusercontent.com/vpbodi-project/status/main/output/status.png" alt="Development Status" width="700">
 </p>
 ```
 
-The URL stays the same when the PNG is updated. GitHub's image proxy may cache the
-old image for a while; the organization README does not need to be updated on
-every change.
+This assumes the public repository is named `status` and the default branch is
+`main`. Adjust the URL if necessary. GitHub's image proxy may delay updates.
+If upgrading, the image URL remains unchanged.
 
-## Configuration
+## 4. Configuration and progress
 
-Edit `status.json`; no Python changes are required.
-
-| Key | Purpose |
-| --- | --- |
-| `title` | Card title, defaults to Development Status |
-| `stage` | Top-right stage label; empty string hides it |
-| `overall_label` | Caption above the overall percentage |
-| `target` | Target version/milestone; empty string hides it |
-| `target_label` | Prefix for the target |
-| `footer` | Right-hand footer; empty string hides it |
-| `colors` | Background, border, text, muted, accent, track and divider as #RRGGBB |
-| `components` | Ordered list of 1–50 components |
-
-Example component:
+No manual percentages or custom Component field are required. The Project
+settings in `status.json` are:
 
 ```json
-{"name": "Core Runtime", "progress": 20, "weight": 25}
+{
+  "project": {
+    "owner": "vpbodi-project",
+    "number": 1,
+    "status_field": "Status",
+    "done_statuses": ["Done"],
+    "include_archived": false,
+    "include_pull_requests": false,
+    "weighting": "tasks",
+    "default_weight": 10
+  },
+  "milestone_weights": {
+    "Protocol Specification": 30,
+    "Core Runtime": 25,
+    "SDK": 15,
+    "Reference Renderer": 20,
+    "Documentation": 10
+  }
+}
 ```
 
-- `progress` is a number from 0 to 100.
-- `weight` is a non-negative number up to 1,000,000; at least one must be positive.
-- Weights do not have to add up to 100. A zero-weight component remains visible but
-  does not affect the overall progress.
-- Decimal values are accepted. Displays are rounded to the nearest whole percentage
-  (half up), while the bars use the unrounded values.
-- Labels wrap automatically; height grows with the number and length of components.
-  The output is 1440 pixels wide with transparent outer corners and a dark card.
+This is a partial example; retain the full file to preserve the visual design.
 
-The overall progress is calculated as:
-
-```text
-sum(progress_i × weight_i) / sum(weight_i)
-```
-
-For the included configuration, the exact result is 25.75%, displayed as 26%.
-The progress inputs are maintained manually in JSON; generation and publishing
-are automated. Issues, milestones and GitHub Projects are not queried.
+- **Milestone progress:** number of included items with a configured done status
+  divided by number of included items assigned to the milestone. Both the
+  percentage and completed/total count appear in the card.
+- **Overall, default `tasks`:** completed items across all milestones / all
+  included items. Every task has equal weight.
+- **Overall, optional `milestones`:** change `weighting` to `milestones` for
+  manually weighted milestone percentages. The mapping `milestone_weights`
+  determines the weight and display order of known milestone titles; other
+  titles use `default_weight`. Weights need not sum to 100. At least one included
+  milestone needs positive weight. Weights do not affect task counts.
+- Completion follows the **Project Status** field, not the native repository
+  issue closed state. If you want closed issues to count as Done automatically,
+  configure your Project's built-in status automation accordingly.
+- Drafts are included. Pull requests and archived items are excluded by default.
+  Change their options to true if desired. Archived completed items may change
+  the totals when excluded. The query pages through every matching Project item,
+  rather than applying a view filter.
+- Missing status means incomplete. Configured completion names are
+  case-insensitive.
+- Texts, colors and stage remain configurable. The 1440-pixel-wide PNG has a
+  dynamic height and transparent outer corners. Percentages are rounded to the
+  nearest whole number; the bars use the unrounded values.
 
 ## Local development
 
-Requires Python 3.10+ (CI uses 3.12).
+Python 3.10+ (CI uses 3.12).
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python scripts/generate.py
 python -m unittest discover -s tests -v
 ```
 
-Use a different config or output location:
+Set `PROJECT_TOKEN` securely in your local environment for live data, then run:
 
 ```bash
-python scripts/generate.py --config status.json --output output/status.png
+python scripts/generate.py
 ```
 
-The bundled Inter fonts allow consistent rendering without relying on system
-fonts. Their glyph coverage is primarily Latin/Greek/Cyrillic; other scripts
-or emoji may require substituting a compatible font.
+To test the design offline without accessing GitHub:
+
+```bash
+python scripts/generate.py --config examples/status.example.json --output examples/status.png
+```
+
+The example config is deliberately static and is not used by the live workflow.
 
 ## License
 
-The generator and its accompanying project files are licensed under
+The generator and accompanying project files are licensed under
 [Apache License 2.0](LICENSE).
-The bundled Inter typefaces are separately licensed under the
+The bundled Inter fonts are separately licensed under the
 [SIL Open Font License 1.1](assets/fonts/OFL.txt).

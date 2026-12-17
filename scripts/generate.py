@@ -9,6 +9,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
+from project import apply_project, fetch_items, prepare_project
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT_DIR = ROOT / "assets" / "fonts"
@@ -64,11 +65,17 @@ def validate(raw):
         if not isinstance(item, dict):
             raise ValueError(f"components[{i}] must be an object")
         prefix = f"components[{i}]"
-        config["components"].append({
+        entry = {
             "name": string(item.get("name"), f"{prefix}.name", True),
             "progress": number(item.get("progress"), f"{prefix}.progress", 0, 100),
             "weight": number(item.get("weight"), f"{prefix}.weight", 0, 1_000_000),
-        })
+        }
+        if "done" in item or "total" in item:
+            completed, total = item.get("done"), item.get("total")
+            if type(completed) is not int or type(total) is not int or not 0 <= completed <= total <= 1_000_000:
+                raise ValueError(f"{prefix}: expected integers 0 <= done <= total <= 1000000")
+            entry.update(done=completed, total=total)
+        config["components"].append(entry)
     if not sum(c["weight"] for c in config["components"]):
         raise ValueError("at least one component must have a positive weight")
     return config
@@ -123,10 +130,15 @@ def render(config):
     stage_lines = wrap(config["stage"], faces["stage"], stage_width) if stage_width else []
     header_height = max(len(title_lines)*33, len(stage_lines)*19)
     caption_lines = wrap(config["overall_label"], faces["caption"], right-left)
-    bar_x = 342
-    label_width = bar_x - left - 20
-    rows = [(c, wrap(c["name"], faces["label"], label_width)) for c in config["components"]]
-    row_heights = [max(44, len(lines)*23+16) for _, lines in rows]
+    # Each milestone row shows its label on the left and counts/percentage on
+    # the right, with a full-width progress bar below.
+    counts = [f'{c["done"]}/{c["total"]}' if "done" in c else "" for c in config["components"]]
+    count_width = max((faces["caption"].getlength(t)/SCALE for t in counts), default=0)
+    count_width = max(0, count_width)
+    label_width = right-left-65-(count_width+20 if count_width else 0)
+    rows = [(c, wrap(c["name"], faces["label"], label_width), count)
+            for c, count in zip(config["components"], counts)]
+    row_heights = [max(55, len(lines)*23+32) for _, lines, _ in rows]
     target = " ".join(x for x in (config["target_label"], config["target"]) if x) if config["target"] else ""
     footer_width = 205 if config["footer"] else 0
     target_lines = wrap(target, faces["footer"], right-left-footer_width-(18 if footer_width else 0))
@@ -177,13 +189,13 @@ def render(config):
     progress_bar(left,bar_y,right-left,12,total)
     divider(line_y)
     y = rows_y
-    end_bar = right - 60
-    for (component, label_lines), row_h in zip(rows,row_heights):
-        lines_at(left,y+(row_h-len(label_lines)*23)/2+3,label_lines,
-                 faces["label"],colors["text"],23)
-        progress_bar(bar_x,y+(row_h-7)/2,end_bar-bar_x,7,component["progress"])
-        lines_at(right,y+(row_h-17)/2,[percent(component["progress"])],
+    for (component, label_lines, count), row_h in zip(rows,row_heights):
+        lines_at(left,y+5,label_lines,faces["label"],colors["text"],23)
+        if count:
+            lines_at(right-64,y+7,[count],faces["caption"],colors["muted"],20,True)
+        lines_at(right,y+7,[percent(component["progress"])],
                  faces["value"],colors["text"],20,True)
+        progress_bar(left,y+len(label_lines)*23+12,right-left,7,component["progress"])
         y += row_h
     if footer_height:
         divider(footer_line_y)
@@ -198,7 +210,10 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT/"output/status.png")
     args = parser.parse_args()
     try:
-        config = validate(json.loads(args.config.read_text(encoding="utf-8"), parse_float=Decimal))
+        raw = json.loads(args.config.read_text(encoding="utf-8"), parse_float=Decimal)
+        if isinstance(raw, dict) and "project" in raw:
+            raw = apply_project(raw, fetch_items(prepare_project(raw)))
+        config = validate(raw)
         image = render(config)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         image.save(args.output, format="PNG", optimize=True)

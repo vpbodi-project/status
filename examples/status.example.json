@@ -1,0 +1,54 @@
+{
+  "title": "Development Status",
+  "stage": "PRE-ALPHA",
+  "overall_label": "Overall project progress",
+  "target": "v0.1.0 · Working Draft",
+  "target_label": "Target:",
+  "footer": "Auto-generated",
+  "colors": {
+    "background": "#15121f",
+    "border": "#30283e",
+    "text": "#e8d9ff",
+    "muted": "#b9abc9",
+    "accent": "#b184f5",
+    "track": "#30283e",
+    "divider": "#30283e"
+  },
+  "components": [
+    {
+      "name": "Protocol Specification",
+      "progress": 45,
+      "weight": 30,
+      "done": 9,
+      "total": 20
+    },
+    {
+      "name": "Core Runtime",
+      "progress": 20,
+      "weight": 25,
+      "done": 2,
+      "total": 10
+    },
+    {
+      "name": "SDK",
+      "progress": 15,
+      "weight": 15,
+      "done": 3,
+      "total": 20
+    },
+    {
+      "name": "Reference Renderer",
+      "progress": 10,
+      "weight": 20,
+      "done": 1,
+      "total": 10
+    },
+    {
+      "name": "Documentation",
+      "progress": 30,
+      "weight": 10,
+      "done": 3,
+      "total": 10
+    }
+  ]
+}

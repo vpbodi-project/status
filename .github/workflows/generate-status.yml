@@ -9,6 +9,8 @@ on:
       - assets/fonts/**
       - requirements.txt
       - .github/workflows/generate-status.yml
+  schedule:
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -39,6 +41,8 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Generate PNG
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
         run: python scripts/generate.py
       - name: Commit changed PNG
         run: |
