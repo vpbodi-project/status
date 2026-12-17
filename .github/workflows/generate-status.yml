@@ -43,10 +43,10 @@ jobs:
       - name: Generate PNG
         env:
           PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
-        run: python scripts/generate.py
+        run: python scripts/generate.py --both
       - name: Commit changed PNG
         run: |
-          git add -- output/status.png
+          git add -- output/status.png output/status-light.png
           if git diff --cached --quiet; then
             echo "PNG is already up to date."
           else

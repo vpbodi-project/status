@@ -3,10 +3,13 @@
 An automatic PNG status card grouped by native GitHub Milestones, powered by
 GitHub Projects v2, Python, Pillow and GitHub Actions.
 
-![Example design](examples/status.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/status.png">
+  <img alt="Example development status design" src="examples/status-light.png">
+</picture>
 
 The example contains illustrative values. The public image is
-`output/status.png`, initialized with an "Awaiting project data" placeholder
+`output/status.png` (dark theme) and `output/status-light.png` (light theme), initialized with an "Awaiting project data" placeholder
 until the first successful live sync.
 
 ## 1. Configure your GitHub Project
@@ -72,13 +75,16 @@ In `.github/profile/README.md`:
 
 ```html
 <p align="center">
-  <img src="https://raw.githubusercontent.com/vpbodi-project/status/main/output/status.png" alt="Development Status" width="700">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vpbodi-project/status/main/output/status.png">
+    <img src="https://raw.githubusercontent.com/vpbodi-project/status/main/output/status-light.png" alt="Development Status" width="700">
+  </picture>
 </p>
 ```
 
 This assumes the public repository is named `status` and the default branch is
 `main`. Adjust the URL if necessary. GitHub's image proxy may delay updates.
-If upgrading, the image URL remains unchanged.
+If upgrading, the dark image URL remains unchanged; replace the original image markup with the picture element above for automatic theme selection based on the preferred color scheme.
 
 ## 4. Configuration and progress
 
@@ -129,7 +135,7 @@ This is a partial example; retain the full file to preserve the visual design.
 - Missing status means incomplete. Configured completion names are
   case-insensitive.
 - Texts, colors and stage remain configurable. The 1440-pixel-wide PNG has a
-  dynamic height and transparent outer corners. Percentages are rounded to the
+  dynamic height and truly transparent background and border. The `colors` object controls the default dark theme; `light_colors` overrides it for the light theme. The `background` and `border` support the value `transparent` or any six-digit hex color. Percentages are rounded to the
   nearest whole number; the bars use the unrounded values.
 
 ## Local development
@@ -146,13 +152,13 @@ python -m unittest discover -s tests -v
 Set `PROJECT_TOKEN` securely in your local environment for live data, then run:
 
 ```bash
-python scripts/generate.py
+python scripts/generate.py --both
 ```
 
 To test the design offline without accessing GitHub:
 
 ```bash
-python scripts/generate.py --config examples/status.example.json --output examples/status.png
+python scripts/generate.py --config examples/status.example.json --output examples/status.png --both
 ```
 
 The example config is deliberately static and is not used by the live workflow.

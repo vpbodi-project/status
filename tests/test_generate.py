@@ -72,3 +72,25 @@ class GeneratorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ThemeTests(unittest.TestCase):
+    def test_transparent_interior_and_no_border(self):
+        raw = json.loads((ROOT / "examples" / "status.example.json").read_text())
+        for colors in (raw["colors"], raw["light_colors"]):
+            config = validate({**raw, "colors": colors})
+            image = render(config)
+            self.assertEqual(image.getpixel((20, 20))[3], 0)
+            self.assertEqual(image.getpixel((700, 140))[3], 0)
+            self.assertEqual(image.getpixel((720, 2))[3], 0)
+            self.assertGreater(image.getbbox()[2], 0)
+
+    def test_both_images(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "card.png"
+            with patch.object(sys, "argv", ["generate.py", "--config",
+                    str(ROOT / "examples" / "status.example.json"), "--output",
+                    str(output), "--both"]):
+                self.assertEqual(main(), 0)
+            with Image.open(output) as dark, Image.open(output.with_name("card-light.png")) as light:
+                self.assertEqual(dark.size, light.size)
+                self.assertNotEqual(dark.tobytes(), light.tobytes())

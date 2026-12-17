@@ -6,13 +6,13 @@
   "target_label": "Target:",
   "footer": "Auto-generated",
   "colors": {
-      "background": "transparent",
-      "border": "transparent",
-      "text": "#E6EDF3",
-      "muted": "#8B949E",
-      "accent": "#3FB950",
-      "track": "#30363D",
-      "divider": "#30363D"
+    "background": "transparent",
+    "border": "transparent",
+    "text": "#E6EDF3",
+    "muted": "#8B949E",
+    "accent": "#3FB950",
+    "track": "#30363D",
+    "divider": "#30363D"
   },
   "project": {
     "owner": "vpbodi-project",
@@ -32,5 +32,14 @@
     "SDK": 15,
     "Reference Renderer": 20,
     "Documentation": 10
+  },
+  "light_colors": {
+    "background": "transparent",
+    "border": "transparent",
+    "text": "#1F2328",
+    "muted": "#59636E",
+    "accent": "#1A7F37",
+    "track": "#D1D9E0",
+    "divider": "#D1D9E0"
   }
 }

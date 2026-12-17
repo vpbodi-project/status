@@ -54,6 +54,9 @@ def validate(raw):
     config["colors"] = {}
     for key, default in DEFAULT_COLORS.items():
         value = colors.get(key, default)
+        if key in ("background", "border") and isinstance(value, str) and value.lower() == "transparent":
+            config["colors"][key] = None
+            continue
         if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
             raise ValueError(f"colors.{key} must have format #RRGGBB")
         config["colors"][key] = value
@@ -181,7 +184,8 @@ def render(config):
         if filled >= 1/SCALE:
             rounded(x,y,filled,h,colors["accent"],h/2)
 
-    rounded(1,1,WIDTH-2,height-2,colors["background"],18,colors["border"])
+    if colors["background"] is not None or colors["border"] is not None:
+        rounded(1,1,WIDTH-2,height-2,colors["background"],18,colors["border"])
     lines_at(left,y0,title_lines,faces["title"],colors["text"],33)
     lines_at(right,y0+7,stage_lines,faces["stage"],colors["accent"],19,True)
     lines_at(left,caption_y,caption_lines,faces["caption"],colors["muted"],20)
@@ -208,6 +212,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT/"status.json")
     parser.add_argument("--output", type=Path, default=ROOT/"output/status.png")
+    parser.add_argument("--both", action="store_true", help="Also generate a light-theme PNG")
     args = parser.parse_args()
     try:
         raw = json.loads(args.config.read_text(encoding="utf-8"), parse_float=Decimal)
@@ -215,8 +220,17 @@ def main():
             raw = apply_project(raw, fetch_items(prepare_project(raw)))
         config = validate(raw)
         image = render(config)
+        light = None
+        if args.both:
+            overrides = raw.get("light_colors", {})
+            if not isinstance(overrides, dict):
+                raise ValueError("light_colors must be an object")
+            light = render(validate({**raw, "colors": {**raw.get("colors", {}), **overrides}}))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         image.save(args.output, format="PNG", optimize=True)
+        if light is not None:
+            light_path = args.output.with_name(args.output.stem + "-light.png")
+            light.save(light_path, format="PNG", optimize=True)
         print(f"Generated {args.output} ({image.width} × {image.height}; "
               f"{percent(overall_progress(config['components']))})")
     except (OSError, ValueError, ArithmeticError) as error:
